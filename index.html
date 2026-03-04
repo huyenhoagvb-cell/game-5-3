@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trò chơi: Giải Mã Bức Tranh - Trách nhiệm xã hội của học sinh</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f8ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    color: #333;
+  }
+
+  h1 {
+    color: #0056b3;
+    margin-bottom: 10px;
+  }
+
+  .container {
+    background-color: #fff;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    text-align: center;
+    max-width: 800px;
+    width: 90%;
+  }
+
+  /* Màn hình giới thiệu */
+  #intro-screen {
+    display: block;
+  }
+
+  #name-input {
+    padding: 12px;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    width: 250px;
+    font-size: 16px;
+  }
+
+  .btn {
+    background-color: #28a745;
+    color: white;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: background-color 0.3s ease;
+  }
+
+  .btn:hover {
+    background-color: #218838;
+  }
+
+  /* Màn hình trò chơi */
+  #game-screen {
+    display: none;
+    flex-direction: column;
+  }
+
+  #player-info {
+    font-size: 18px;
+    margin-bottom: 20px;
+    color: #555;
+  }
+
+  .game-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  #question-area {
+    flex: 1;
+    padding-right: 30px;
+    text-align: left;
+  }
+
+  #question-text {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 25px;
+    color: #007bff;
+  }
+
+  .option-btn {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 12px;
+    background-color: #e9ecef;
+    border: 2px solid #ced4da;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 16px;
+    transition: all 0.3s ease;
+  }
+
+  .option-btn:hover {
+    background-color: #dbe2e8;
+    border-color: #adb5bd;
+  }
+
+  .option-btn.correct {
+    background-color: #d4edda !important;
+    border-color: #c3e6cb !important;
+    color: #155724;
+  }
+
+  .option-btn.incorrect {
+    background-color: #f8d7da !important;
+    border-color: #f5c6cb !important;
+    color: #721c24;
+  }
+
+  #feedback {
+    margin-top: 20px;
+    font-weight: bold;
+    font-size: 18px;
+    min-height: 30px;
+  }
+
+  .feedback-correct { color: #28a745; }
+  .feedback-incorrect { color: #dc3545; }
+
+  /* Khu vực bức tranh */
+  #image-area {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr); /* 4 cột */
+    grid-template-rows: repeat(3, 1fr);    /* 3 hàng */
+    gap: 2px;
+    width: 400px;
+    height: 300px;
+    border: 5px solid #007bff;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #ccc;
+    position: relative;
+  }
+  
+  /* 11 mảnh ghép che phủ */
+  .puzzle-piece {
+    background-color: #6c757d; /* Màu xám che phủ */
+    border: 1px solid #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    color: rgba(255,255,255,0.5);
+    cursor: default;
+    transition: opacity 0.5s ease;
+    z-index: 2; /* Nằm trên ảnh gốc */
+  }
+  
+  .puzzle-piece.revealed {
+    opacity: 0; /* Ẩn mảnh ghép khi trả lời đúng */
+  }
+
+  /* Ảnh gốc */
+  #full-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1; /* Nằm dưới các mảnh ghép */
+  }
+
+  /* Âm thanh */
+  #bg-music {
+    display: none;
+  }
+
+  /* Kết thúc game */
+  #end-screen {
+    display: none;
+  }
+  
+  #end-message {
+    font-size: 24px;
+    color: #28a745;
+    margin-bottom: 20px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="container" id="intro-screen">
+  <h1>Trò chơi: Giải Mã Bức Tranh</h1>
+  <p>Chủ đề: <strong>Trách nhiệm xã hội của học sinh qua các hoạt động vì cộng đồng</strong></p>
+  <p>Hãy trả lời đúng 11 câu hỏi để mở khóa toàn bộ bức tranh bí mật!</p>
+  <input type="text" id="name-input" placeholder="Nhập tên của bạn...">
+  <br>
+  <button class="btn" onclick="startGame()">Bắt đầu</button>
+</div>
+
+<div class="container" id="game-screen">
+  <div id="player-info">Người chơi: <span id="player-name"></span> | Câu đúng: <span id="score">0</span>/11</div>
+  
+  <div class="game-content">
+    <div id="question-area">
+      <div id="question-text"></div>
+      <div id="options-container"></div>
+      <div id="feedback"></div>
+    </div>
+    
+    <div id="image-area">
+      <img id="full-image" src="unnamed (4).jpg" alt="Bức tranh bí mật">
+      <!-- 11 mảnh ghép che phủ -->
+      <div class="puzzle-piece" id="piece-1">1</div>
+      <div class="puzzle-piece" id="piece-2">2</div>
+      <div class="puzzle-piece" id="piece-3">3</div>
+      <div class="puzzle-piece" id="piece-4">4</div>
+      <div class="puzzle-piece" id="piece-5">5</div>
+      <div class="puzzle-piece" id="piece-6">6</div>
+      <div class="puzzle-piece" id="piece-7">7</div>
+      <div class="puzzle-piece" id="piece-8">8</div>
+      <div class="puzzle-piece" id="piece-9">9</div>
+      <div class="puzzle-piece" id="piece-10">10</div>
+      <div class="puzzle-piece" id="piece-11">11</div>
+      <!-- Mảnh thứ 12 (ẩn vì chỉ có 11 câu hỏi) -->
+      <div class="puzzle-piece" style="visibility: hidden;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="container" id="end-screen">
+  <h1>Chúc mừng!</h1>
+  <div id="end-message">Bạn đã giải mã thành công bức tranh!</div>
+  <p>Bạn đã hoàn thành xuất sắc các câu hỏi về trách nhiệm xã hội của học sinh.</p>
+  <img src="unnamed (4).jpg" alt="Bức tranh hoàn chỉnh" style="max-width: 100%; border-radius: 10px; border: 5px solid #28a745;">
+  <br><br>
+  <button class="btn" onclick="location.reload()">Chơi lại</button>
+</div>
+
+<audio id="bg-music" loop>
+  <source src="Đi Đu Đưa Đi.mp3" type="audio/mpeg">
+  Trình duyệt của bạn không hỗ trợ thẻ audio.
+</audio>
+
+<script>
+  // Dữ liệu câu hỏi (11 câu)
+  const questions = [
+    {
+      question: "Câu 1: Bạn lướt Facebook và thấy một bài đăng kêu gọi quyên góp tiền cho một hoàn cảnh khó khăn ở địa phương, nhưng tài khoản đăng bài trông rất lạ và mới tạo. Bạn sẽ làm gì?",
+      options: ["A. Chuyển tiền ngay vì thấy tội nghiệp.", "B. Bình luận \"Chấm\" để theo dõi xem có ai chuyển không.", "C. Chia sẻ ngay lên trang cá nhân để mọi người cùng giúp đỡ.", "D. Tìm hiểu kỹ thông tin, kiểm chứng qua các kênh chính thống"],
+      correctAnswer: 3 // Index của đáp án đúng (0-3)
+    },
+    {
+      question: "Câu 2: Lớp bạn tham gia dọn dẹp vệ sinh tại khu di tích. Một bạn trong lớp liên tục dùng điện thoại quay TikTok, tạo dáng thay vì làm việc. Bạn sẽ xử lý thế nào?",
+      options: ["A. Quay lén bạn đó và đăng lên group trường để \"bóc phốt\".", "B. Mặc kệ, việc ai nấy làm.", "C. Nhắc nhở khéo léo, rủ bạn cùng làm và đề nghị chụp một bức ảnh tập thể thật đẹp sau khi hoàn thành công việc.", "D. Bình luận mỉa mai dưới video TikTok của bạn đó."],
+      correctAnswer: 2
+    },
+    {
+      question: "Câu 3: Một bạn học sinh trong trường bị ghép ảnh chế giễu ngoại hình (body-shaming) trên một diễn đàn ẩn danh. Lựa chọn thể hiện bạn là người có trách nhiệm xã hội?",
+      options: ["A. Cười và thả \"Haha\" vì thấy ảnh cũng hài hước.", "B. Im lặng lướt qua vì không phải chuyện của mình.", "C. Báo cáo (Report) bài viết, nhắn tin động viên người bạn đó và thông báo cho giáo viên chủ nhiệm.", "D. Bình luận bênh vực bằng cách chửi mắng lại người đăng bài."],
+      correctAnswer: 2
+    },
+    {
+      question: "Câu 4: Lớp bạn dự định làm một dự án \"Đổi giấy lấy cây\". Cách tốt nhất để lan tỏa dự án này trên không gian mạng là gì?",
+      options: ["A. Đăng một status thật dài toàn chữ để giải thích.", "B. Thiết kế một Infographic/Video ngắn gọn, có hashtag rõ ràng, kêu gọi bạn bè chia sẻ.", "C. Nhắn tin spam liên tục cho tất cả bạn bè trong danh bạ.", "D. Lấy hình ảnh các dự án khác trên mạng nhận là của lớp mình cho đẹp."],
+      correctAnswer: 1
+    },
+    {
+      question: "Câu 5. Slogan nào sau đây được đề xuất để kêu gọi Gen Z bảo vệ môi trường khi đi du lịch?",
+      options: ["A. Du lịch là để xả stress, không cần lo nghĩ.", "B. Đi Đu Đưa, Nhớ 'Đu' Luôn Ý Thức!", "C. Hãy bảo vệ môi trường xanh sạch đẹp.", "D. Chỉ để lại dấu chân, không để lại rác."],
+      correctAnswer: 1
+    },
+    {
+      question: "Câu 6. Để minh bạch thông tin trong một chiến dịch quyên góp, học sinh nên sử dụng công cụ số nào để công khai danh sách?",
+      options: ["A. Gửi tin nhắn riêng cho từng người ủng hộ.", "B. Google Sheets công khai (đã ẩn một phần thông tin cá nhân).", "C. Ghi chép vào sổ tay cá nhân.", "D. Chỉ thông báo tổng số tiền bằng lời nói."],
+      correctAnswer: 1
+    },
+    {
+      question: "Câu 7. Yêu cầu nào thuộc về 'Thái độ' của học sinh khi học về trách nhiệm xã hội?",
+      options: ["A. Kỹ năng làm việc nhóm hiệu quả.", "B. Sự tự nguyện và trách nhiệm khi tham gia.", "C. Hiểu rõ lợi ích song phương.", "D. Khả năng lập kế hoạch dự án."],
+      correctAnswer: 1
+    },
+    {
+      question: "Câu 8. Khi thực hiện chiến dịch chia sẻ 'khoảnh khắc đẹp' lên Fanpage trường, quy định nào sau đây là quan trọng nhất về mặt đạo đức?",
+      options: ["A. Phải chỉnh sửa ảnh thật lung linh.", "B. Không đăng ảnh người khác khi chưa xin phép.", "C. Luôn phải gắn thẻ (tag) tất cả mọi người trong ảnh.", "D. Ảnh phải có đầy đủ logo của nhà trường."],
+      correctAnswer: 1
+    },
+    {
+      question: "Câu 9. Thông điệp 'Nghĩ trước khi gõ' nhằm định hướng học sinh tránh xa hành vi tiêu cực nào trên mạng xã hội?",
+      options: ["A. Tìm kiếm tài liệu học tập trên các nhóm học sinh.", "B. Khen ngợi bạn bè khi họ làm việc tốt.", "C. Chia sẻ các bài học STEM thú vị.", "D. Chửi thề, dùng từ ngữ thô tục hoặc lập group tẩy chay bạn bè."],
+      correctAnswer: 3
+    },
+    {
+      question: "Câu 10. Hashtag nào giúp lan tỏa chiến dịch du lịch sạch và văn minh của học sinh?",
+      options: ["A. #GreenZ_DiLaSach", "B. #DiChoiXa", "C. #GenZ_YeuBanThan", "D. #CheckInSangChanh"],
+      correctAnswer: 0
+    },
+    {
+      question: "Câu 11. Lợi ích song phương trong hoạt động vì cộng đồng được hiểu là gì?",
+      options: ["A. Học sinh được điểm cao và cộng đồng được quảng cáo.", "B. Chỉ cộng đồng được nhận sự giúp đỡ.", "C. Chỉ học sinh có được thành tích để làm đẹp hồ sơ.", "D. Cộng đồng được hỗ trợ và bản thân học sinh được phát triển kỹ năng, tâm hồn."],
+      correctAnswer: 3
+    }
+  ];
+
+  let currentQuestionIndex = 0;
+  let score = 0;
+  let playerName = "";
+  const bgMusic = document.getElementById('bg-music');
+
+  function startGame() {
+    playerName = document.getElementById('name-input').value;
+    if (playerName.trim() === "") {
+      alert("Vui lòng nhập tên của bạn để bắt đầu!");
+      return;
+    }
+    document.getElementById('player-name').textContent = playerName;
+    document.getElementById('intro-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'flex';
+    bgMusic.play(); // Bắt đầu phát nhạc
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    const questionData = questions[currentQuestionIndex];
+    document.getElementById('question-text').textContent = questionData.question;
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = '';
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('feedback').className = '';
+
+    questionData.options.forEach((option, index) => {
+      const button = document.createElement('button');
+      button.textContent = option;
+      button.classList.add('option-btn');
+      button.onclick = () => checkAnswer(index, button);
+      optionsContainer.appendChild(button);
+    });
+  }
+
+  function checkAnswer(selectedIndex, selectedButton) {
+    const correctIndex = questions[currentQuestionIndex].correctAnswer;
+    const feedbackElement = document.getElementById('feedback');
+    const optionsButtons = document.querySelectorAll('.option-btn');
+
+    // Vô hiệu hóa các nút sau khi chọn
+    optionsButtons.forEach(btn => btn.disabled = true);
+
+    if (selectedIndex === correctIndex) {
+      // Trả lời ĐÚNG
+      selectedButton.classList.add('correct');
+      feedbackElement.textContent = "Chính xác! Mở mảnh ghép tiếp theo...";
+      feedbackElement.classList.add('feedback-correct');
+      score++;
+      document.getElementById('score').textContent = score;
+      
+      // Mở mảnh ghép tương ứng (id là piece-1, piece-2, ...)
+      const pieceId = `piece-${currentQuestionIndex + 1}`;
+      const pieceElement = document.getElementById(pieceId);
+      if (pieceElement) {
+        pieceElement.classList.add('revealed');
+      }
+
+      // Chuyển sang câu tiếp theo sau 1.5 giây
+      setTimeout(() => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+          loadQuestion();
+        } else {
+          endGame();
+        }
+      }, 1500);
+
+    } else {
+      // Trả lời SAI
+      selectedButton.classList.add('incorrect');
+      feedbackElement.textContent = "Sai rồi! Hãy chọn lại đáp án đúng.";
+      feedbackElement.classList.add('feedback-incorrect');
+      
+      // Cho phép chọn lại sau 1 giây
+      setTimeout(() => {
+        selectedButton.classList.remove('incorrect');
+        feedbackElement.textContent = '';
+        feedbackElement.classList.remove('feedback-incorrect');
+        optionsButtons.forEach(btn => btn.disabled = false);
+      }, 1000);
+    }
+  }
+
+  function endGame() {
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('end-screen').style.display = 'block';
+    bgMusic.pause(); // Dừng nhạc khi kết thúc
+    bgMusic.currentTime = 0;
+  }
+</script>
+
+</body>
+</html>
